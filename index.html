@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="vi">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Facebook Group Scraper - Apify Controller</title>
+    <link rel="stylesheet" href="style.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+</head>
+
+<body>
+    <!-- Background Animation -->
+    <div class="bg-gradient"></div>
+
+    <div class="app-wrapper">
+        <!-- Header -->
+        <header class="app-header">
+            <h1>🔍 FB Group Scraper</h1>
+            <p>Công cụ quét dữ liệu nhóm Facebook qua Apify</p>
+        </header>
+
+        <!-- Main Layout: Sidebar + Content -->
+        <div class="main-layout">
+            <!-- Left Sidebar: History -->
+            <aside class="sidebar">
+                <div class="sidebar-header">
+                    <h3>🕒 Lịch Sử</h3>
+                    <div class="sidebar-actions">
+                        <label for="historyDirInput" class="icon-btn" title="Chọn thư mục result">📂</label>
+                        <input type="file" id="historyDirInput" webkitdirectory directory multiple hidden>
+                        <button id="btnClearHistory" class="icon-btn text-danger" title="Xóa">🗑️</button>
+                    </div>
+                </div>
+                <div id="sessionList" class="session-list">
+                    <div class="empty-state">
+                        <p>Chưa có lịch sử.</p>
+                        <small>Bấm 📂 để tải file JSON từ thư mục.</small>
+                    </div>
+                </div>
+            </aside>
+
+            <!-- Main Content -->
+            <main class="main-content">
+                <!-- Config Card -->
+                <section class="card">
+                    <div class="card-header">
+                        <h2>⚙️ Cấu Hình</h2>
+                        <div class="header-actions">
+                            <input type="file" id="configFile" accept=".json" hidden>
+                            <button id="btnLoadConfig" class="btn btn-outline btn-sm">📤 Tải Cấu Hình</button>
+                            <button id="btnSaveConfig" class="btn btn-outline btn-sm">💾 Lưu Cấu Hình</button>
+                        </div>
+                    </div>
+                    <form id="scraperForm" class="form-grid">
+                        <!-- Token -->
+                        <div class="form-group full-width">
+                            <label for="apiToken">Mã Token Apify <span class="req">*</span></label>
+                            <input type="password" id="apiToken" placeholder="apify_api_xxxxxx..." required>
+                        </div>
+
+                        <!-- Mode -->
+                        <div class="form-group">
+                            <label for="endpointSelect">Chế Độ Chạy</label>
+                            <select id="endpointSelect">
+                                <option value="run-sync-get-dataset-items">Sync & Get Data (Chờ & Tải)</option>
+                                <option value="runs">Async Run (Lấy ID)</option>
+                                <option value="run-sync">Sync (Lấy Output)</option>
+                            </select>
+                        </div>
+
+                        <!-- View Option -->
+                        <div class="form-group">
+                            <label for="viewOption">Sắp Xếp Bài Viết</label>
+                            <select id="viewOption">
+                                <option value="CHRONOLOGICAL">Mới nhất</option>
+                                <option value="RECENT_ACTIVITY">Hoạt động gần đây</option>
+                                <option value="TOP_POSTS">Nổi bật nhất</option>
+                            </select>
+                        </div>
+
+                        <!-- Limit -->
+                        <div class="form-group">
+                            <label for="resultsLimit">Số lượng bài tối đa</label>
+                            <input type="number" id="resultsLimit" min="1" placeholder="Vd: 50">
+                        </div>
+
+                        <!-- URLs -->
+                        <div class="form-group full-width">
+                            <label>Link Nhóm Facebook <span class="req">*</span></label>
+                            <div id="urlContainer" class="url-list"></div>
+                            <button type="button" id="btnAddUrl" class="btn btn-dashed">+ Thêm Link Nhóm</button>
+                        </div>
+
+                        <!-- Advanced Toggle -->
+                        <details class="full-width advanced-section">
+                            <summary>🔧 Bộ Lọc Nâng Cao</summary>
+                            <div class="form-grid" style="margin-top: 1rem;">
+                                <div class="form-group">
+                                    <label for="searchGroupKeyword">Từ khóa tìm kiếm</label>
+                                    <input type="text" id="searchGroupKeyword" placeholder="Vd: n8n">
+                                </div>
+                                <div class="form-group">
+                                    <label for="searchGroupYear">Năm tìm kiếm</label>
+                                    <input type="text" id="searchGroupYear" placeholder="Vd: 2024">
+                                </div>
+                                <div class="form-group full-width">
+                                    <label for="onlyPostsNewerThan">Chỉ lấy bài mới hơn</label>
+                                    <input type="text" id="onlyPostsNewerThan" placeholder="Vd: 2024-01-01 hoặc 7 days">
+                                </div>
+                            </div>
+                        </details>
+
+                        <!-- Submit -->
+                        <div class="form-group full-width">
+                            <button type="submit" id="btnRun" class="btn btn-primary btn-lg">
+                                🚀 Bắt Đầu Quét
+                            </button>
+                        </div>
+                    </form>
+                </section>
+
+                <!-- Results Card -->
+                <section class="card" id="resultsSection" style="display: none;">
+                    <div class="card-header">
+                        <h2>📊 Kết Quả <span id="resultCount" class="badge">0 mục</span></h2>
+                        <div class="header-actions">
+                            <div class="view-toggle">
+                                <button class="toggle-btn active" data-view="visual">Giao Diện</button>
+                                <button class="toggle-btn" data-view="json">JSON</button>
+                            </div>
+                            <button id="btnCopyJson" class="btn btn-outline btn-sm">📋 Sao Chép</button>
+                            <button id="btnDownloadResult" class="btn btn-outline btn-sm">💾 Tải Xuống</button>
+                        </div>
+                    </div>
+
+                    <!-- Visual View -->
+                    <div id="visualContainer" class="posts-grid"></div>
+
+                    <!-- JSON View -->
+                    <div id="jsonContainer" class="json-view" style="display: none;">
+                        <pre id="outputPre">Đang chờ dữ liệu...</pre>
+                    </div>
+                </section>
+            </main>
+        </div>
+
+        <!-- Status Bar -->
+        <footer class="status-bar">
+            <span>Trạng thái:</span>
+            <span id="statusIndicator" class="status-badge status-ready">Sẵn Sàng</span>
+        </footer>
+    </div>
+
+    <!-- Toast -->
+    <div id="toast" class="toast"></div>
+
+    <script src="script.js"></script>
+</body>
+
+</html>
